@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Les Jeux – Christmas Challenge</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="games-page">
+    <div class="top-controls" aria-label="Contrôles de la page">
+        <button type="button" class="icon-btn" id="settingsBtn" title="Paramètres" aria-label="Paramètres">
+            ⚙️ <span>Paramètres</span>
+        </button>
+        <button type="button" class="icon-btn" id="fullscreenBtn" title="Plein écran" aria-label="Plein écran">
+            ⛶ <span>Plein écran</span>
+        </button>
+    </div>
+
+    <main class="games-hub">
+        <a href="equipes.html" class="back-link">← Équipes</a>
+
+        <h1 class="hub-title">Choisissez un défi</h1>
+        <p class="hub-subtitle">6 épreuves pour départager les équipes — classement gardé secret jusqu'à la fin</p>
+
+        <section class="wheel-section" id="wheelSection" aria-label="Roue des duels">
+            <div class="wheel-header">
+                <h2>🎡 Roue des face-à-face</h2>
+                <span class="wheel-progress" id="wheelProgress">0 / 0 duels joués</span>
+            </div>
+
+            <div class="wheel-layout">
+                <div class="wheel-stage">
+                    <div class="wheel-pointer" aria-hidden="true">▼</div>
+                    <canvas id="teamsWheel" width="340" height="340"></canvas>
+                </div>
+
+                <div class="wheel-controls">
+                    <div class="duel-banner" id="duelBanner">
+                        Cliquez sur <strong>Lancer la roue</strong> pour tirer le prochain duel !
+                    </div>
+
+                    <div class="wheel-actions">
+                        <button type="button" class="start-button wheel-spin-btn" id="spinWheelBtn">
+                            <span class="start-play" aria-hidden="true">▶</span>
+                            <span class="start-label">Lancer la roue</span>
+                        </button>
+                        <button type="button" class="secondary-pill-btn" id="completeDuelBtn" disabled>
+                            ✓ Duel terminé (+1 pt gagnant)
+                        </button>
+                        <button type="button" class="secondary-pill-btn remove-last-team-btn" id="resetMatchupsBtn">
+                            ↺ Réinitialiser les duels
+                        </button>
+                    </div>
+
+                    <div class="matchups-board">
+                        <h3>Programme complet (tous contre tous)</h3>
+                        <ul class="matchups-list" id="matchupsList"></ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="games-grid" id="gamesGrid" aria-label="Liste des jeux"></section>
+
+        <section class="challenge-card podium-cta-card" aria-label="Fin de soirée et podium">
+            <h2>🎬 Fin de la soirée</h2>
+            <p class="scoreboard-note">
+                Les scores restent masqués pendant toutes les parties. Cliquez ci-dessous pour lancer la révélation façon Kahoot !
+            </p>
+            <div class="standings-actions">
+                <a href="podium.html" class="start-button podium-cta-btn">
+                    <span class="start-play" aria-hidden="true">🏆</span>
+                    <span class="start-label">Voir le podium</span>
+                </a>
+                <button type="button" class="secondary-pill-btn remove-last-team-btn" id="resetAllScoresBtn">
+                    ↺ Remettre tous les scores à 0
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal-overlay" id="settingsModal" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+            <h2 id="settingsTitle">⚙️ Paramètres</h2>
+            <p class="modal-text">Options de la soirée Christmas Challenge.</p>
+            <button type="button" class="modal-close-btn" id="closeSettingsBtn">Fermer</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Équipes – Christmas Challenge</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="games-page">
+    <div class="top-controls" aria-label="Contrôles de la page">
+        <button type="button" class="icon-btn" id="settingsBtn" title="Paramètres" aria-label="Paramètres">
+            ⚙️ <span>Paramètres</span>
+        </button>
+        <button type="button" class="icon-btn" id="fullscreenBtn" title="Plein écran" aria-label="Plein écran">
+            ⛶ <span>Plein écran</span>
+        </button>
+    </div>
+
+    <main class="games-hub teams-hub">
+        <a href="index.html" class="back-link">← Accueil</a>
+
+        <h1 class="hub-title">Formation des équipes</h1>
+        <p class="hub-subtitle">Créez vos groupes de 2 joueurs et donnez un nom à chaque équipe</p>
+
+        <form id="teamsForm" class="teams-form" novalidate>
+            <div class="teams-grid" id="teamsContainer"></div>
+
+            <p class="form-error" id="teamsError" hidden></p>
+
+            <div class="teams-actions">
+                <button type="button" class="secondary-pill-btn" id="addTeamBtn">
+                    + Ajouter un groupe
+                </button>
+                <button type="button" class="secondary-pill-btn remove-last-team-btn" id="removeLastTeamBtn">
+                    − Retirer un groupe
+                </button>
+                <button type="submit" class="start-button teams-submit-btn">
+                    <span class="start-play" aria-hidden="true">▶</span>
+                    <span class="start-label">Passer aux défis</span>
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <div class="modal-overlay" id="settingsModal" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+            <h2 id="settingsTitle">⚙️ Paramètres</h2>
+            <p class="modal-text">Options de la soirée Christmas Challenge.</p>
+            <button type="button" class="modal-close-btn" id="closeSettingsBtn">Fermer</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

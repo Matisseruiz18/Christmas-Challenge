@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Défi – Christmas Challenge</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="games-page">
+    <div class="top-controls" aria-label="Contrôles de la page">
+        <button type="button" class="icon-btn" id="settingsBtn" title="Paramètres" aria-label="Paramètres">
+            ⚙️ <span>Paramètres</span>
+        </button>
+        <button type="button" class="icon-btn" id="fullscreenBtn" title="Plein écran" aria-label="Plein écran">
+            ⛶ <span>Plein écran</span>
+        </button>
+    </div>
+
+    <main class="games-hub challenge-hub" id="challengePage">
+        <div class="challenge-topbar">
+            <a href="jeux.html" class="back-link">← Retour aux défis</a>
+            <span class="game-number" id="challengeBadge">Défi 1</span>
+            <span class="game-number mode-badge" id="challengeModeBadge">Mode Équipe</span>
+        </div>
+
+        <div class="challenge-icon" id="challengeIcon" aria-hidden="true">🍬</div>
+        <h1 class="hub-title" id="challengeTitle">Défi</h1>
+        <p class="hub-subtitle" id="challengeSubtitle">Règles et attribution automatique des points (classement secret)</p>
+
+        <section class="challenge-grid">
+            <article class="challenge-card rules-card">
+                <h2>📜 Règles du jeu</h2>
+                <p class="rules-summary" id="challengeSummary"></p>
+                <ol class="rules-list" id="challengeRulesList"></ol>
+                <div class="scoring-box" id="scoringRulesBox"></div>
+            </article>
+
+            <article class="challenge-card timer-card">
+                <h2>⏱️ Chronomètre</h2>
+                <div class="timer-display" id="timerDisplay">01:00</div>
+                <div class="timer-actions">
+                    <button type="button" class="start-button timer-btn" id="timerToggleBtn">
+                        <span class="start-play" aria-hidden="true">▶</span>
+                        <span class="start-label">Démarrer</span>
+                    </button>
+                    <button type="button" class="secondary-pill-btn" id="timerResetBtn">
+                        ↺ Réinitialiser
+                    </button>
+                </div>
+            </article>
+        </section>
+
+        <section class="challenge-card scoring-panel-card" aria-label="Attribution des points">
+            <div class="scoreboard-header">
+                <h2>🎯 Attribution automatique des points</h2>
+                <button type="button" class="secondary-pill-btn remove-last-team-btn" id="resetScoresBtn">
+                    Remettre tous les scores à 0
+                </button>
+            </div>
+            <p class="scoreboard-note" id="scoringHint">
+                Les points sont enregistrés en secret pour le podium final.
+            </p>
+            <div id="challengeScoringControls"></div>
+        </section>
+    </main>
+
+    <div class="modal-overlay" id="settingsModal" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+            <h2 id="settingsTitle">⚙️ Paramètres</h2>
+            <p class="modal-text">Options de la soirée Christmas Challenge.</p>
+            <button type="button" class="modal-close-btn" id="closeSettingsBtn">Fermer</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

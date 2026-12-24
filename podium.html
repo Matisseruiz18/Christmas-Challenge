@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cérémonie du Podium – Christmas Challenge</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="games-page podium-page" id="podiumPage">
+    <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+    <div class="top-controls" aria-label="Contrôles de la page">
+        <button type="button" class="icon-btn" id="settingsBtn" title="Paramètres" aria-label="Paramètres">
+            ⚙️ <span>Paramètres</span>
+        </button>
+        <button type="button" class="icon-btn" id="fullscreenBtn" title="Plein écran" aria-label="Plein écran">
+            ⛶ <span>Plein écran</span>
+        </button>
+    </div>
+
+    <main class="games-hub podium-hub">
+        <a href="jeux.html" class="back-link">← Retour aux défis</a>
+
+        <h1 class="hub-title">🏆 Cérémonie du Podium</h1>
+        <p class="hub-subtitle" id="podiumSubtitle">Remise des prix de Noël — 3e, 2e puis 1re place en direct</p>
+
+        <section class="challenge-card podium-stage-card">
+            <div class="kahoot-controls">
+                <button type="button" class="start-button kahoot-reveal-btn" id="startCeremonyBtn">
+                    <span class="start-play" aria-hidden="true">▶</span>
+                    <span class="start-label">Lancer la cérémonie</span>
+                </button>
+                <button type="button" class="secondary-pill-btn remove-last-team-btn" id="replayCeremonyBtn">
+                    ↺ Recommencer l'animation
+                </button>
+                <button type="button" class="secondary-pill-btn" id="skipCeremonyBtn">
+                    ⚡ Révéler immédiatement
+                </button>
+            </div>
+
+            <div class="kahoot-spotlight" id="kahootSpotlight" role="status" aria-live="polite">
+                Prêt pour la remise des prix ! Cliquez sur <strong>Lancer la cérémonie</strong>.
+            </div>
+
+            <div class="podium-arena" id="podiumArena" aria-label="Podium des 3 meilleures équipes">
+                <!-- Gauche : 2e place (Argent) -->
+                <div class="podium-column rank-2" id="podiumSlot2">
+                    <div class="podium-team-card is-hidden" data-rank="2">
+                        <div class="podium-rank-label">2e place</div>
+                        <div class="podium-medal" aria-hidden="true">🥈</div>
+                        <div class="podium-team-name">???</div>
+                        <div class="podium-members">En attente</div>
+                        <div class="podium-score">— pts</div>
+                    </div>
+                    <div class="podium-step">
+                        <span>2e</span>
+                    </div>
+                </div>
+
+                <!-- Centre : 1re place (Or) -->
+                <div class="podium-column rank-1" id="podiumSlot1">
+                    <div class="podium-crown" aria-hidden="true">👑</div>
+                    <div class="podium-team-card is-hidden" data-rank="1">
+                        <div class="podium-rank-label">1re place</div>
+                        <div class="podium-medal" aria-hidden="true">🥇</div>
+                        <div class="podium-team-name">???</div>
+                        <div class="podium-members">En attente</div>
+                        <div class="podium-score">— pts</div>
+                    </div>
+                    <div class="podium-step">
+                        <span>1er</span>
+                    </div>
+                </div>
+
+                <!-- Droite : 3e place (Bronze) -->
+                <div class="podium-column rank-3" id="podiumSlot3">
+                    <div class="podium-team-card is-hidden" data-rank="3">
+                        <div class="podium-rank-label">3e place</div>
+                        <div class="podium-medal" aria-hidden="true">🥉</div>
+                        <div class="podium-team-name">???</div>
+                        <div class="podium-members">En attente</div>
+                        <div class="podium-score">— pts</div>
+                    </div>
+                    <div class="podium-step">
+                        <span>3e</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="full-ranking-section" id="fullRankingSection" hidden>
+                <h2>📋 Classement complet de la soirée</h2>
+                <div class="standings-table-wrap" id="podiumTableWrap"></div>
+                <div class="history-wrap" id="podiumHistoryWrap"></div>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal-overlay" id="settingsModal" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+            <h2 id="settingsTitle">⚙️ Paramètres</h2>
+            <p class="modal-text">Options de la soirée Christmas Challenge.</p>
+            <button type="button" class="modal-close-btn" id="closeSettingsBtn">Fermer</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
