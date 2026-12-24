@@ -99,15 +99,15 @@ document.addEventListener("DOMContentLoaded", () => {
         {
             id: 6,
             icon: "🪑",
-            title: "Scavenger Hunt Musical Chairs",
+            title: "Chaises musicales alphabétiques",
             mode: "individuel",
             scoringType: "per_person_1",
             scoringLabel: "Chaque personne assise avec le bon objet : +1 pt pour son équipe",
             durationSec: 60,
-            summary: "À l'arrêt de la musique, chaque personne assise avec le bon objet fait gagner 1 point à son équipe.",
+            summary: "À l'arrêt de la musique, chaque personne assise avec le bon objet commençant par la lettre demandée fait gagner 1 point à son équipe.",
             rules: [
-                "Cherchez l'objet demandé pendant la musique.",
-                "À l'arrêt, asseyez-vous avec l'objet valide.",
+                "Cherchez l'objet correspondant à la lettre pendant la musique.",
+                "À l'arrêt, asseyez-vous avec un objet valide.",
                 "Chaque validation ajoute +1 point à l'équipe du participant."
             ]
         }
@@ -146,10 +146,18 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.removeItem(HISTORY_STORAGE_KEY);
     };
 
+    const normalizeMembers = (team) => {
+        if (Array.isArray(team?.members)) {
+            return team.members.map((m) => String(m || "").trim()).filter(Boolean);
+        }
+        const legacy = [];
+        if (team?.member1) legacy.push(String(team.member1).trim());
+        if (team?.member2) legacy.push(String(team.member2).trim());
+        return legacy.filter(Boolean);
+    };
+
     const getTeamMembers = (team) => {
-        const members = [];
-        if (team.member1) members.push(team.member1);
-        if (team.member2) members.push(team.member2);
+        const members = normalizeMembers(team);
         return members.length ? members : [team.name];
     };
 
@@ -239,9 +247,43 @@ document.addEventListener("DOMContentLoaded", () => {
     ========================================= */
     if (teamsForm && teamsContainer && addTeamBtn) {
         const escapeAttr = (value) =>
-            String(value || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+            String(value || "")
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
 
-        const createTeamCard = (index, data = { name: "", member1: "", member2: "" }) => {
+        const createMemberRow = (value = "") => {
+            const row = document.createElement("div");
+            row.className = "team-field member-row";
+            row.innerHTML = `
+                <label class="member-label">Joueur</label>
+                <div class="member-input-group">
+                    <input type="text" class="member-input" placeholder="Prénom du joueur" value="${escapeAttr(value)}">
+                    <button type="button" class="remove-member-btn" aria-label="Retirer ce joueur">×</button>
+                </div>
+            `;
+            return row;
+        };
+
+        const syncMemberLabels = (card) => {
+            const rows = card.querySelectorAll(".member-row");
+            rows.forEach((row, idx) => {
+                const label = row.querySelector(".member-label");
+                const input = row.querySelector(".member-input");
+                const removeBtn = row.querySelector(".remove-member-btn");
+                if (label) label.textContent = `Joueur ${idx + 1}`;
+                if (input) input.placeholder = `Prénom du joueur ${idx + 1}`;
+                if (removeBtn) {
+                    removeBtn.style.visibility = rows.length <= 1 ? "hidden" : "visible";
+                }
+            });
+        };
+
+        const createTeamCard = (index, data = { name: "", members: ["", ""] }) => {
+            const initialMembers = normalizeMembers(data);
+            const membersToRender = initialMembers.length > 0 ? initialMembers : ["", ""];
+
             const card = document.createElement("div");
             card.className = "team-card";
             card.innerHTML = `
@@ -255,15 +297,17 @@ document.addEventListener("DOMContentLoaded", () => {
                     <label>Nom du groupe</label>
                     <input type="text" class="team-name-input" placeholder="Ex : Les Lutins" value="${escapeAttr(data.name)}">
                 </div>
-                <div class="team-field">
-                    <label>Joueur 1</label>
-                    <input type="text" class="member1-input" placeholder="Prénom du joueur 1" value="${escapeAttr(data.member1)}">
-                </div>
-                <div class="team-field">
-                    <label>Joueur 2</label>
-                    <input type="text" class="member2-input" placeholder="Prénom du joueur 2" value="${escapeAttr(data.member2)}">
-                </div>
+                <div class="members-list"></div>
+                <button type="button" class="secondary-pill-btn add-member-btn">
+                    + Ajouter un joueur
+                </button>
             `;
+
+            const list = card.querySelector(".members-list");
+            membersToRender.forEach((memberName) => {
+                list.appendChild(createMemberRow(memberName));
+            });
+            syncMemberLabels(card);
             return card;
         };
 
@@ -279,6 +323,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     removeBtn.setAttribute("aria-label", `Supprimer le groupe ${i + 1}`);
                     removeBtn.style.visibility = isSingle ? "hidden" : "visible";
                 }
+                syncMemberLabels(card);
             });
 
             if (removeLastTeamBtn) {
@@ -289,13 +334,17 @@ document.addEventListener("DOMContentLoaded", () => {
         const persistDraftTeams = () => {
             const existing = readTeams();
             const cards = teamsContainer.querySelectorAll(".team-card");
-            const draft = Array.from(cards).map((card, i) => ({
-                id: existing[i]?.id || i + 1,
-                name: card.querySelector(".team-name-input").value.trim(),
-                member1: card.querySelector(".member1-input").value.trim(),
-                member2: card.querySelector(".member2-input").value.trim(),
-                score: existing[i]?.score || 0
-            }));
+            const draft = Array.from(cards).map((card, i) => {
+                const members = Array.from(card.querySelectorAll(".member-input"))
+                    .map((input) => input.value.trim())
+                    .filter(Boolean);
+                return {
+                    id: existing[i]?.id || i + 1,
+                    name: card.querySelector(".team-name-input").value.trim(),
+                    members,
+                    score: existing[i]?.score || 0
+                };
+            });
             writeTeams(draft);
         };
 
@@ -329,6 +378,31 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         teamsContainer.addEventListener("click", (e) => {
+            const addMemberBtn = e.target.closest(".add-member-btn");
+            if (addMemberBtn) {
+                const card = addMemberBtn.closest(".team-card");
+                const list = card?.querySelector(".members-list");
+                if (!card || !list) return;
+                const newRow = createMemberRow("");
+                list.appendChild(newRow);
+                syncMemberLabels(card);
+                newRow.querySelector(".member-input")?.focus();
+                persistDraftTeams();
+                return;
+            }
+
+            const removeMemberBtn = e.target.closest(".remove-member-btn");
+            if (removeMemberBtn) {
+                const card = removeMemberBtn.closest(".team-card");
+                const list = card?.querySelector(".members-list");
+                if (!card || !list) return;
+                if (list.querySelectorAll(".member-row").length <= 1) return;
+                removeMemberBtn.closest(".member-row")?.remove();
+                syncMemberLabels(card);
+                persistDraftTeams();
+                return;
+            }
+
             const removeBtn = e.target.closest(".remove-team-btn");
             if (!removeBtn) return;
             const cards = teamsContainer.querySelectorAll(".team-card");
@@ -348,10 +422,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             cards.forEach((card, i) => {
                 const name = card.querySelector(".team-name-input").value.trim();
-                const member1 = card.querySelector(".member1-input").value.trim();
-                const member2 = card.querySelector(".member2-input").value.trim();
+                const members = Array.from(card.querySelectorAll(".member-input"))
+                    .map((input) => input.value.trim())
+                    .filter(Boolean);
 
-                if (!name || !member1 || !member2) {
+                if (!name || members.length < 1) {
                     hasError = true;
                     return;
                 }
@@ -359,15 +434,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 teams.push({
                     id: i + 1,
                     name,
-                    member1,
-                    member2,
+                    members,
                     score: 0
                 });
             });
 
             if (hasError || teams.length < 2) {
                 if (teamsError) {
-                    teamsError.textContent = "Merci d'avoir au moins 2 groupes complets (nom + 2 joueurs par groupe).";
+                    teamsError.textContent = "Merci d'avoir au moins 2 groupes complets (nom + au moins 1 joueur par groupe).";
                     teamsError.hidden = false;
                 }
                 return;
@@ -585,15 +659,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 renderMatchups();
             });
         }
+    }
 
-        if (resetAllScoresBtn) {
-            resetAllScoresBtn.addEventListener("click", () => {
-                const reset = readTeams().map((t) => ({ ...t, score: 0 }));
-                writeTeams(reset);
-                resetHistory();
-                alert("Tous les scores ont été remis à 0.");
-            });
-        }
+    if (resetAllScoresBtn) {
+        resetAllScoresBtn.addEventListener("click", () => {
+            const reset = readTeams().map((t) => ({ ...t, score: 0 }));
+            writeTeams(reset);
+            resetHistory();
+            alert("Tous les scores ont été remis à 0.");
+        });
     }
 
     /* =========================================
@@ -725,6 +799,13 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
 
+        const showFeedback = (text) => {
+            const fb = document.getElementById("scoringFeedback");
+            if (!fb) return;
+            fb.hidden = false;
+            fb.textContent = text;
+        };
+
         const renderScoringControls = () => {
             if (!scoringControls) return;
             const teams = readTeams();
@@ -782,84 +863,79 @@ document.addEventListener("DOMContentLoaded", () => {
                         const updated = awardPointsToTeam(teamId, s.pts, game.title, `${s.rank} : ${playerName}`);
                         if (updated) messages.push(`${s.rank} ${playerName} → ${updated.name} (+${s.pts})`);
                     });
-                    const fb = document.getElementById("scoringFeedback");
-                    if (fb) {
-                        fb.hidden = false;
-                        fb.textContent = `Enregistré en secret : ${messages.join(" • ")}`;
+                    showFeedback(`Enregistré en secret : ${messages.join(" • ")}`);
+                });
+                return;
+            }
+
+            if (game.scoringType === "winner_5" || game.scoringType === "winner_4") {
+                const pts = game.scoringType === "winner_5" ? 5 : 4;
+                const isTeamMode = game.mode === "equipe";
+                scoringControls.innerHTML = `
+                    <div class="podium-slot">
+                        <label for="winnerSelect">${isTeamMode ? "Équipe gagnante" : "Joueur gagnant"} (+${pts} pts)</label>
+                        <select id="winnerSelect">${isTeamMode ? teamOptions : participantOptions}</select>
+                    </div>
+                    <button type="button" class="start-button timer-btn" id="applyWinnerBtn">
+                        <span class="start-play" aria-hidden="true">✓</span>
+                        <span class="start-label">Attribuer +${pts} pts</span>
+                    </button>
+                    <div class="scoring-feedback" id="scoringFeedback" hidden></div>
+                `;
+
+                document.getElementById("applyWinnerBtn")?.addEventListener("click", () => {
+                    const raw = document.getElementById("winnerSelect")?.value || "";
+                    if (isTeamMode) {
+                        const updated = awardPointsToTeam(raw, pts, game.title, "Victoire");
+                        if (updated) showFeedback(`Enregistré en secret : ${updated.name} (+${pts} pts)`);
+                    } else {
+                        const [teamId, playerName] = raw.split("|");
+                        const updated = awardPointsToTeam(teamId, pts, game.title, `Gagnant : ${playerName}`);
+                        if (updated) showFeedback(`Enregistré en secret : ${playerName} → ${updated.name} (+${pts} pts)`);
                     }
                 });
                 return;
             }
 
             if (game.scoringType === "per_person_1") {
-                const cards = teams
+                const checkboxes = teams
                     .flatMap((t) =>
                         getTeamMembers(t).map(
-                            (member) => `
-                                <div class="award-card">
-                                    <div>
-                                        <strong>${member}</strong>
-                                        <span>Équipe : ${t.name}</span>
-                                    </div>
-                                    <button type="button" class="award-btn" data-team-id="${t.id}" data-player="${member}" data-pts="1">
-                                        +1 pt
-                                    </button>
-                                </div>
+                            (member, idx) => `
+                                <label class="checkbox-row">
+                                    <input type="checkbox" class="valid-player-cb" value="${t.id}|${member}" id="player_${t.id}_${idx}">
+                                    <span>${member} (${t.name})</span>
+                                </label>
                             `
                         )
                     )
                     .join("");
 
                 scoringControls.innerHTML = `
-                    <div class="award-grid">${cards}</div>
+                    <div class="checkbox-list">${checkboxes}</div>
+                    <button type="button" class="start-button timer-btn" id="applyPerPersonBtn">
+                        <span class="start-play" aria-hidden="true">✓</span>
+                        <span class="start-label">Valider les joueurs assis (+1 pt chacun)</span>
+                    </button>
                     <div class="scoring-feedback" id="scoringFeedback" hidden></div>
                 `;
 
-                scoringControls.addEventListener("click", (e) => {
-                    const btn = e.target.closest(".award-btn");
-                    if (!btn) return;
-                    const teamId = btn.dataset.teamId;
-                    const player = btn.dataset.player;
-                    const pts = Number(btn.dataset.pts) || 1;
-                    const updated = awardPointsToTeam(teamId, pts, game.title, `Objet validé : ${player}`);
-                    const fb = document.getElementById("scoringFeedback");
-                    if (fb && updated) {
-                        fb.hidden = false;
-                        fb.textContent = `+${pts} pt enregistré en secret pour ${updated.name} (${player})`;
+                document.getElementById("applyPerPersonBtn")?.addEventListener("click", () => {
+                    const checked = Array.from(document.querySelectorAll(".valid-player-cb:checked"));
+                    if (!checked.length) {
+                        showFeedback("Aucun joueur sélectionné.");
+                        return;
                     }
+                    const messages = [];
+                    checked.forEach((cb) => {
+                        const [teamId, playerName] = cb.value.split("|");
+                        const updated = awardPointsToTeam(teamId, 1, game.title, `Validé : ${playerName}`);
+                        if (updated) messages.push(`${playerName} → ${updated.name} (+1)`);
+                        cb.checked = false;
+                    });
+                    showFeedback(`Enregistré en secret : ${messages.join(" • ")}`);
                 });
-                return;
             }
-
-            const pts = game.scoringType === "winner_5" ? 5 : 4;
-            const useParticipants = game.mode === "individuel";
-            const options = useParticipants ? participantOptions : teamOptions;
-
-            scoringControls.innerHTML = `
-                <div class="podium-grid">
-                    <div class="podium-slot">
-                        <label for="winnerSelect">${useParticipants ? "Gagnant (+ " + pts + " pts → équipe)" : "Équipe gagnante (+ " + pts + " pts)"}</label>
-                        <select id="winnerSelect">${options}</select>
-                    </div>
-                </div>
-                <button type="button" class="start-button timer-btn" id="applyWinnerBtn">
-                    <span class="start-play" aria-hidden="true">✓</span>
-                    <span class="start-label">Attribuer +${pts} points</span>
-                </button>
-                <div class="scoring-feedback" id="scoringFeedback" hidden></div>
-            `;
-
-            document.getElementById("applyWinnerBtn")?.addEventListener("click", () => {
-                const raw = document.getElementById("winnerSelect")?.value || "";
-                const [teamId, playerName] = raw.split("|");
-                const detail = playerName ? `Gagnant : ${playerName}` : "Victoire équipe";
-                const updated = awardPointsToTeam(teamId, pts, game.title, detail);
-                const fb = document.getElementById("scoringFeedback");
-                if (fb && updated) {
-                    fb.hidden = false;
-                    fb.textContent = `+${pts} points enregistrés en secret pour ${updated.name} (${detail})`;
-                }
-            });
         };
 
         renderScoringControls();
@@ -869,253 +945,220 @@ document.addEventListener("DOMContentLoaded", () => {
                 const reset = readTeams().map((t) => ({ ...t, score: 0 }));
                 writeTeams(reset);
                 resetHistory();
-                renderScoringControls();
+                showFeedback("Scores remis à 0.");
             });
         }
     }
 
     /* =========================================
-       CÉRÉMONIE PODIUM KAHOOT ANIMÉE (podium.html)
+       CÉRÉMONIE DU PODIUM KAHOOT (podium.html)
     ========================================= */
     if (podiumPage) {
         const startCeremonyBtn = document.getElementById("startCeremonyBtn");
         const replayCeremonyBtn = document.getElementById("replayCeremonyBtn");
         const skipCeremonyBtn = document.getElementById("skipCeremonyBtn");
         const spotlight = document.getElementById("kahootSpotlight");
-        const stageCard = document.querySelector(".podium-stage-card");
+        const stageCard = podiumPage.querySelector(".podium-stage-card");
         const fullRankingSection = document.getElementById("fullRankingSection");
-        const podiumTableWrap = document.getElementById("podiumTableWrap");
-        const podiumHistoryWrap = document.getElementById("podiumHistoryWrap");
+        const tableWrap = document.getElementById("podiumTableWrap");
+        const historyWrap = document.getElementById("podiumHistoryWrap");
         const confettiLayer = document.getElementById("confettiLayer");
 
-        const teams = readTeams();
-        const sorted = [...teams].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const rankedTeams = [...readTeams()].sort((a, b) => (b.score || 0) - (a.score || 0));
+        let ceremonyTimers = [];
+        let isCeremonyRunning = false;
 
-        const slots = {
+        const clearCeremonyTimers = () => {
+            ceremonyTimers.forEach((id) => clearTimeout(id));
+            ceremonyTimers = [];
+            isCeremonyRunning = false;
+        };
+
+        const slotsByRank = {
             1: document.getElementById("podiumSlot1"),
             2: document.getElementById("podiumSlot2"),
             3: document.getElementById("podiumSlot3")
         };
 
-        const hideSlotContent = (rank) => {
-            const col = slots[rank];
-            if (!col) return;
-            const card = col.querySelector(".podium-team-card");
-            if (!card) return;
-            card.querySelector(".podium-team-name").textContent = "???";
-            card.querySelector(".podium-members").textContent = "En attente";
-            card.querySelector(".podium-score").textContent = "— pts";
+        const populateSlots = () => {
+            [1, 2, 3].forEach((rank) => {
+                const slot = slotsByRank[rank];
+                const card = slot?.querySelector(".podium-team-card");
+                if (!slot || !card) return;
+
+                const team = rankedTeams[rank - 1];
+                const nameEl = card.querySelector(".podium-team-name");
+                const membersEl = card.querySelector(".podium-members");
+                const scoreEl = card.querySelector(".podium-score");
+
+                if (team) {
+                    if (nameEl) nameEl.textContent = team.name;
+                    if (membersEl) membersEl.textContent = getTeamMembers(team).join(", ");
+                    if (scoreEl) scoreEl.textContent = `${team.score || 0} pts`;
+                } else {
+                    if (nameEl) nameEl.textContent = "—";
+                    if (membersEl) membersEl.textContent = "Aucune équipe";
+                    if (scoreEl) scoreEl.textContent = "0 pt";
+                }
+            });
         };
 
-        const fillSlot = (rank, team) => {
-            const col = slots[rank];
-            if (!col) return;
-            const card = col.querySelector(".podium-team-card");
-            if (!card) return;
+        const resetCeremonyState = () => {
+            clearCeremonyTimers();
+            stageCard?.classList.remove("is-celebrating");
+            spotlight?.classList.remove("is-champion");
+            if (confettiLayer) confettiLayer.innerHTML = "";
+            if (fullRankingSection) fullRankingSection.hidden = true;
 
-            if (!team) {
-                card.querySelector(".podium-team-name").textContent = "—";
-                card.querySelector(".podium-members").textContent = "Aucune équipe";
-                card.querySelector(".podium-score").textContent = "0 pts";
-                return;
+            [1, 2, 3].forEach((rank) => {
+                const slot = slotsByRank[rank];
+                const card = slot?.querySelector(".podium-team-card");
+                const crown = slot?.querySelector(".podium-crown");
+                slot?.classList.remove("is-active-step");
+                crown?.classList.remove("is-visible");
+                card?.classList.remove("is-revealed");
+                card?.classList.add("is-hidden");
+            });
+
+            if (spotlight) {
+                spotlight.innerHTML =
+                    'Prêt pour la remise des prix ! Cliquez sur <strong>Lancer la cérémonie</strong>.';
             }
-
-            card.querySelector(".podium-team-name").textContent = team.name;
-            card.querySelector(".podium-members").textContent = getTeamMembers(team).join(" & ");
-            card.querySelector(".podium-score").textContent = `${team.score || 0} pts`;
         };
 
-        let ceremonyTimers = [];
-        let isRunning = false;
-
-        const clearCeremonyTimers = () => {
-            ceremonyTimers.forEach((id) => clearTimeout(id));
-            ceremonyTimers = [];
-            isRunning = false;
-            if (startCeremonyBtn) startCeremonyBtn.disabled = false;
-        };
-
-        const launchConfetti = (count = 110) => {
+        const launchConfetti = () => {
             if (!confettiLayer) return;
             confettiLayer.innerHTML = "";
-            const colors = ["#ffd54f", "#4df06b", "#ff3b30", "#ffffff", "#ff9800"];
-            for (let i = 0; i < count; i++) {
+            const colors = ["#ffd54f", "#4df06b", "#ff5252", "#64b5f6", "#fff9eb"];
+
+            for (let i = 0; i < 65; i++) {
                 const piece = document.createElement("div");
                 piece.className = "confetti-piece";
                 piece.style.left = `${Math.random() * 100}%`;
-                piece.style.background = colors[i % colors.length];
-                piece.style.width = `${8 + Math.random() * 8}px`;
-                piece.style.height = `${12 + Math.random() * 14}px`;
-                piece.style.animationDuration = `${2.4 + Math.random() * 2.6}s`;
-                piece.style.animationDelay = `${Math.random() * 0.9}s`;
+                piece.style.backgroundColor = colors[i % colors.length];
+                piece.style.animationDuration = `${2.2 + Math.random() * 2.4}s`;
+                piece.style.animationDelay = `${Math.random() * 0.8}s`;
                 confettiLayer.appendChild(piece);
             }
         };
 
-        const renderFullTable = () => {
-            if (!fullRankingSection || !podiumTableWrap) return;
-            fullRankingSection.hidden = false;
-            const topScore = sorted[0]?.score || 0;
+        const renderFullRanking = () => {
+            if (tableWrap) {
+                if (!rankedTeams.length) {
+                    tableWrap.innerHTML = `<p class="scoreboard-empty">Aucune équipe enregistrée.</p>`;
+                } else {
+                    const rows = rankedTeams
+                        .map((team, idx) => {
+                            const members = getTeamMembers(team).join(", ");
+                            return `
+                                <tr class="${idx === 0 ? "is-leader" : ""}">
+                                    <td>#${idx + 1}</td>
+                                    <td>${team.name}</td>
+                                    <td>${members}</td>
+                                    <td>${team.score || 0} pts</td>
+                                </tr>
+                            `;
+                        })
+                        .join("");
 
-            podiumTableWrap.innerHTML = `
-                <table class="standings-table">
-                    <thead>
-                        <tr>
-                            <th>Rang</th>
-                            <th>Équipe</th>
-                            <th>Participants</th>
-                            <th>Score total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${sorted
-                            .map((team, idx) => {
-                                const isLeader = (team.score || 0) === topScore && topScore > 0;
-                                return `
-                                    <tr class="${isLeader ? "is-leader" : ""}">
-                                        <td>#${idx + 1}</td>
-                                        <td><strong>${team.name}</strong></td>
-                                        <td>${getTeamMembers(team).join(" &amp; ")}</td>
-                                        <td><strong>${team.score || 0} pts</strong></td>
-                                    </tr>
-                                `;
-                            })
-                            .join("")}
-                    </tbody>
-                </table>
-            `;
+                    tableWrap.innerHTML = `
+                        <table class="standings-table">
+                            <thead>
+                                <tr>
+                                    <th>Rang</th>
+                                    <th>Équipe</th>
+                                    <th>Joueurs</th>
+                                    <th>Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    `;
+                }
+            }
 
-            if (podiumHistoryWrap) {
+            if (historyWrap) {
                 const history = readHistory();
                 if (!history.length) {
-                    podiumHistoryWrap.innerHTML = "";
+                    historyWrap.innerHTML = "";
                 } else {
                     const pills = history
                         .map(
                             (h) =>
-                                `<li class="history-pill">${h.teamName} — ${h.gameTitle} : <strong>+${h.points} pts</strong>${h.detail ? ` (${h.detail})` : ""}</li>`
+                                `<li class="history-pill">${h.teamName} • ${h.gameTitle} (+${h.points})</li>`
                         )
                         .join("");
-                    podiumHistoryWrap.innerHTML = `<strong>Détail des points de la soirée :</strong><ul class="history-list">${pills}</ul>`;
+                    historyWrap.innerHTML = `<h3>Historique des points</h3><ul class="history-list">${pills}</ul>`;
                 }
             }
-        };
 
-        const setActiveStep = (rank) => {
-            [1, 2, 3].forEach((r) => {
-                slots[r]?.classList.toggle("is-active-step", r === rank);
-            });
+            if (fullRankingSection) fullRankingSection.hidden = false;
         };
 
         const revealRank = (rank) => {
-            fillSlot(rank, sorted[rank - 1]);
-            const col = slots[rank];
-            if (!col) return;
-            const card = col.querySelector(".podium-team-card");
-            if (card) {
-                card.classList.remove("is-hidden");
-                card.classList.add("is-revealed");
-            }
-            setActiveStep(rank);
+            const slot = slotsByRank[rank];
+            const card = slot?.querySelector(".podium-team-card");
+            const crown = slot?.querySelector(".podium-crown");
+            const team = rankedTeams[rank - 1];
 
-            if (rank === 3) {
-                const t3 = sorted[2];
-                if (spotlight) {
-                    spotlight.classList.remove("is-champion");
-                    spotlight.innerHTML = t3
-                        ? `🥉 3e place : <strong>${t3.name}</strong> avec <strong>${t3.score || 0} pts</strong> !`
-                        : "🥉 3e place révélée !";
-                }
-            } else if (rank === 2) {
-                const t2 = sorted[1];
-                if (spotlight) {
-                    spotlight.classList.remove("is-champion");
-                    spotlight.innerHTML = t2
-                        ? `🥈 2e place : <strong>${t2.name}</strong> avec <strong>${t2.score || 0} pts</strong> !`
-                        : "🥈 2e place révélée !";
-                }
-            } else if (rank === 1) {
-                const t1 = sorted[0];
-                col.querySelector(".podium-crown")?.classList.add("is-visible");
+            slot?.classList.add("is-active-step");
+            card?.classList.remove("is-hidden");
+            card?.classList.add("is-revealed");
+
+            if (rank === 1) {
+                crown?.classList.add("is-visible");
+                spotlight?.classList.add("is-champion");
                 stageCard?.classList.add("is-celebrating");
-                launchConfetti(130);
-                renderFullTable();
+                launchConfetti();
                 if (spotlight) {
-                    spotlight.classList.add("is-champion");
-                    spotlight.innerHTML = t1
-                        ? `👑 CHAMPION DE NOËL : <strong>${t1.name}</strong> (${getTeamMembers(t1).join(" & ")}) avec <strong>${t1.score || 0} pts</strong> !`
-                        : "👑 CHAMPION DE NOËL !";
+                    spotlight.innerHTML = team
+                        ? `👑 Champions de Noël : <span style="color:#ffd54f">${team.name}</span> (${team.score || 0} pts) !`
+                        : "👑 Fin de la cérémonie !";
                 }
+            } else if (spotlight) {
+                const label = rank === 3 ? "3e place (Bronze)" : "2e place (Argent)";
+                spotlight.innerHTML = team
+                    ? `${label} : <strong>${team.name}</strong> (${team.score || 0} pts)`
+                    : `${label} : aucune équipe`;
             }
         };
 
-        const resetCeremony = () => {
+        const revealAllImmediately = () => {
             clearCeremonyTimers();
-            [1, 2, 3].forEach((r) => {
-                const col = slots[r];
-                col?.classList.remove("is-active-step");
-                const card = col?.querySelector(".podium-team-card");
-                card?.classList.add("is-hidden");
-                card?.classList.remove("is-revealed");
-                hideSlotContent(r);
-            });
-            slots[1]?.querySelector(".podium-crown")?.classList.remove("is-visible");
-            stageCard?.classList.remove("is-celebrating");
-            spotlight?.classList.remove("is-champion");
-            if (fullRankingSection) fullRankingSection.hidden = true;
-            if (confettiLayer) confettiLayer.innerHTML = "";
-            if (spotlight) {
-                spotlight.innerHTML =
-                    sorted.length > 0
-                        ? "Prêt pour la remise des prix ! Cliquez sur <strong>Lancer la cérémonie</strong>."
-                        : "Aucune équipe enregistrée. Ajoutez vos équipes dans <strong>Équipes</strong>.";
-            }
+            [3, 2, 1].forEach((rank) => revealRank(rank));
+            renderFullRanking();
         };
 
-        const runCeremony = () => {
-            if (!sorted.length || isRunning) return;
-            resetCeremony();
-            isRunning = true;
-            if (startCeremonyBtn) startCeremonyBtn.disabled = true;
+        const startCeremony = () => {
+            if (isCeremonyRunning) return;
+            resetCeremonyState();
+            isCeremonyRunning = true;
 
-            if (spotlight) {
-                spotlight.innerHTML = "🥁 Roulement de tambour... préparation de la <strong>3e place</strong> !";
-            }
+            if (spotlight) spotlight.textContent = "🥉 Roulement de tambour... révélation de la 3e place !";
 
-            ceremonyTimers.push(setTimeout(() => revealRank(3), 1200));
-            ceremonyTimers.push(
-                setTimeout(() => {
-                    if (spotlight) {
-                        spotlight.innerHTML = "✨ Suspense... découverte de la <strong>2e place</strong> !";
-                    }
-                }, 3100)
-            );
-            ceremonyTimers.push(setTimeout(() => revealRank(2), 4200));
-            ceremonyTimers.push(
-                setTimeout(() => {
-                    if (spotlight) {
-                        spotlight.innerHTML = "🎄 Grand final... qui est le <strong>Champion de Noël</strong> ?";
-                    }
-                }, 6100)
-            );
-            ceremonyTimers.push(
-                setTimeout(() => {
-                    revealRank(1);
-                    isRunning = false;
-                    if (startCeremonyBtn) startCeremonyBtn.disabled = false;
-                }, 7200)
-            );
+            ceremonyTimers.push(setTimeout(() => revealRank(3), 900));
+            ceremonyTimers.push(setTimeout(() => {
+                if (spotlight) spotlight.textContent = "🥈 En approche... révélation de la 2e place !";
+            }, 2200));
+            ceremonyTimers.push(setTimeout(() => revealRank(2), 3100));
+            ceremonyTimers.push(setTimeout(() => {
+                if (spotlight) spotlight.textContent = "👑 Suspense... qui remporte la 1re place ?";
+            }, 4500));
+            ceremonyTimers.push(setTimeout(() => {
+                revealRank(1);
+                renderFullRanking();
+                isCeremonyRunning = false;
+            }, 5800));
         };
 
-        startCeremonyBtn?.addEventListener("click", runCeremony);
-        replayCeremonyBtn?.addEventListener("click", runCeremony);
-        skipCeremonyBtn?.addEventListener("click", () => {
-            clearCeremonyTimers();
-            revealRank(3);
-            revealRank(2);
-            revealRank(1);
+        populateSlots();
+        resetCeremonyState();
+
+        startCeremonyBtn?.addEventListener("click", startCeremony);
+        replayCeremonyBtn?.addEventListener("click", () => {
+            resetCeremonyState();
+            startCeremony();
         });
-
-        resetCeremony();
+        skipCeremonyBtn?.addEventListener("click", revealAllImmediately);
     }
 });
